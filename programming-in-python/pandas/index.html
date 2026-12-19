@@ -1,1 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming in Python: Pandas · Class 10 · SEE 2083</title>
+<meta name="description" content="Read · Display · Filter · Save: taming data with Python">
+<style>
+  :root{
+    --accent:#6d4fd8; --accent2:#e6008a;
+    --bg:#0b1020; --panel:#121936; --line:#243059; --text:#e8ecff; --muted:#9aa6d4;
+    --chrome:112px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header .title{font-weight:700;font-size:15px;flex:1;min-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .title small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:#0e1430;color:var(--text);padding:7px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);background:#151d42}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn[hidden]{display:none}
+  main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;position:relative}
+  .stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100dvh - var(--chrome))*16/9));background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .hot{z-index:4;position:absolute;display:block;border-radius:10px;cursor:pointer;outline:0;background:transparent;border:0;padding:0}
+  .hot:hover,.hot:focus-visible{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:0 0 0 3px var(--accent) inset}
+  .nav{position:absolute;top:0;bottom:0;width:5%;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:#fff;font-size:34px;cursor:pointer;opacity:0;transition:opacity .15s;z-index:3}
+  .nav.prev{left:0}.nav.next{right:0}
+  .nav span{background:rgba(10,16,40,.65);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+  .stage:hover .nav{opacity:.9}
+  .nav:disabled{display:none}
+  footer{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line)}
+  .counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:86px;text-align:center}
+  .progress{flex:1;height:6px;background:#1b2550;border-radius:99px;overflow:hidden;cursor:pointer}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  .hint{color:var(--muted);font-size:12px}
+  @media(max-width:720px){.btn .lbl{display:none} header{gap:6px;padding:6px 8px} header .title{font-size:13px;min-width:0} .hint{display:none} header .title small{display:none} :root{--chrome:110px}}
 
+  /* notes drawer */
+  .notes{position:absolute;left:10px;right:10px;bottom:10px;max-width:900px;margin:auto;background:rgba(13,19,48,.96);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5;z-index:5;max-height:34%;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .notes b{color:var(--accent);font-size:12px;letter-spacing:.08em;display:block;margin-bottom:4px}
+  .notes[hidden]{display:none}
+
+  /* grid overlay */
+  .overlay{position:fixed;inset:0;background:rgba(5,8,22,.94);z-index:20;overflow:auto;padding:18px}
+  .overlay[hidden]{display:none}
+  .overlay h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .thumb{position:relative;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;padding:0;aspect-ratio:16/9}
+  .thumb:hover,.thumb.cur{border-color:var(--accent)}
+  .thumb img{width:100%;height:100%;display:block}
+  .thumb em{position:absolute;left:0;bottom:0;background:rgba(10,16,40,.8);color:#fff;font-style:normal;font-size:11px;padding:2px 7px;border-top-right-radius:6px}
+
+  body.fs header{display:none}
+  body.fs{--chrome:56px}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn" href="../index.html" title="All sections">← Python</a>
+  <div class="title">🐼 Programming in Python: Pandas<small>Read · Display · Filter · Save: taming data with Python</small></div>
+  <button class="btn" id="bBack" hidden title="Return to the previous slide you jumped from (B)">↩<span class="lbl"> Back</span></button>
+  <button class="btn" id="bMap" title="Jump to the Lesson Map (M)">🗺<span class="lbl"> Lesson Map</span></button>
+  <button class="btn" id="bGrid" title="All slides (G)">▦<span class="lbl"> Slides</span></button>
+  <button class="btn" id="bNotes" title="Teacher notes (N)">📝<span class="lbl"> Notes</span></button>
+  <button class="btn" id="bFs" title="Full screen (F)">⛶<span class="lbl"> Full screen</span></button>
+  <a class="btn primary" href="Pandas_Class10_CDC2083.pdf" download>⬇<span class="lbl"> PDF</span></a>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <img id="img" alt="Slide" draggable="false">
+    <div id="hots"></div>
+    <button class="nav prev" id="prev" aria-label="Previous slide"><span>‹</span></button>
+    <button class="nav next" id="next" aria-label="Next slide"><span>›</span></button>
+  </div>
+  <div class="notes" id="notes" hidden><b>TEACHER NOTES</b><div id="notesText"></div></div>
+</main>
+
+<footer>
+  <button class="btn" id="fPrev">‹ Prev</button>
+  <div class="counter" id="counter">1 / 1</div>
+  <div class="progress" id="prog" title="Click to jump"><i id="bar"></i></div>
+  <div class="hint">← → keys · click links on slides · M map · G all slides · N notes · F full screen</div>
+  <button class="btn" id="fNext">Next ›</button>
+</footer>
+
+<div class="overlay" id="overlay" hidden>
+  <h3><span>All slides: click one to open</span><button class="btn" id="bClose">✕ Close (Esc)</button></h3>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const D = {"n": 59, "hot": [[], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 5.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 4}, {"x": 28.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 6}, {"x": 51.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 12}, {"x": 74.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 17}, {"x": 5.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 26}, {"x": 28.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 35}, {"x": 51.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 40}, {"x": 74.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 51}, {"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 76.0, "y": 91.02, "w": 19.0, "h": 6.76, "to": 25}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 76.0, "y": 91.02, "w": 19.0, "h": 6.76, "to": 34}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}]], "notes": ["Welcome students. Introduce the mascot \"Pandu\" — a panda who loves data. Tell them: by the end of this unit you will do in one line of code what takes hours by hand. Suggested total time: 5 periods of 45 minutes (see Teacher Guide at the end).", "Read the six verbs aloud and have students repeat them: Explain, Describe, Read, Display, Filter, Save. These map directly onto the SEE question pattern. Revisit this slide at the end for self-assessment (thumbs up / sideways / down for each).", "This is the interactive hub. In Slide Show mode, click any tile to jump. Useful for revision periods: jump straight to Filtering or the SEE programs. The pink tile is the project.", "Hook (5 min). Let students suggest methods: sort the ledger, use Excel, count by hand. Do the maths together: 6 s × 1200 = 7200 s = 2 hours. Then reveal the single line of Pandas. Promise: \"By the end of today you will understand every character of this line.\"", "Activate prior knowledge from the DBMS unit (records and fields). Collect 3-4 examples on the board. Push for questions the data can answer: \"Who scored most sixes?\", \"Which month did I spend most?\" This is exactly what Pandas helps us answer.", "", "Key idea: Pandas is not a separate software — it is a library (a toolbox of ready-made functions) that we import into Python. Fun fact: the name is not about the animal; it comes from \"panel data\". Excel is great for small tables, but Pandas can handle millions of rows and the same program can be re-run on next year's data instantly.", "Students already met the csv module in the File Handling unit. Emphasise: Pandas does not replace understanding — it removes the repetitive loops. Ask: \"Which column has the fewest steps?\" (Pandas).", "Demo in the lab: open Command Prompt, run pip install pandas (needs internet). If the lab is offline, install from a pre-downloaded wheel or use Anaconda. Test it: python -c \"import pandas; print(pandas.__version__)\". The alias pd is a worldwide convention — every textbook and SEE answer uses it.", "Analogy: a Series is one column of the ledger (e.g. only Computer marks with names as labels). A DataFrame is the full ledger. For SEE, the DataFrame is the main focus; Series is useful background. Coloured columns show that each column is its own Series.", "Answers for TRY IT: (2) Without index, Pandas uses default labels 0, 1, 2. (3) marks.max() prints 92. Point out: the number of labels must equal the number of values, otherwise ValueError.", "", "Point to each part on the board. Ask: \"How many rows? How many columns?\" Many students count the index as a column — clarify that shape = (5, 4). Link to DBMS: row = record = tuple, column = field = attribute. Cold-call: \"What is the value at row 3, column Gender?\" (F — Diya).", "Connect to Python dictionaries from the previous unit. In real life we rarely type data like this — we read it from CSV files — but this shows clearly how a DataFrame is built: key = column, list = column values. Demo the error by deleting one city.", "Distribute students.csv (or have students type it in Notepad and save as students.csv — good practice of the CSV format). Ask quick questions by eye first: \"Who has the highest Computer marks?\" (Gaurav, 96). Later we will make Pandas answer these instantly.", "Use print() around each in a script, e.g. print(df.shape). In Jupyter the last line shows automatically. The attribute-vs-method distinction is a classic viva question: df.head() is a method (needs brackets); df.shape is an attribute (no brackets).", "", "Open students.csv in Notepad AND in Excel to show it is the same file. Pandas reads the first line as column names automatically. Recall from the File Handling unit how many lines of code the csv module needed — Pandas needs one.", "Read the line aloud as a sentence: \"df equals pandas dot read CSV of students dot csv\". Stress: the file name is a string, so it MUST be inside quotes. Windows paths: use forward slashes / or a raw string r\"D:\\class10\\students.csv\". Demonstrate FileNotFoundError deliberately so students recognise it.", "Run it live. Ask: \"How many rows did it print? Does the file have a column called 0-9?\" (No — it is the index.) Mention SEE questions often say \"display all records\" — print(df) is the complete answer after reading.", "Answer: 5 rows. Notice tail keeps the ORIGINAL index numbers (8 and 9) — Pandas never renumbers rows automatically. This is a good predict-the-output question.", "Ask: \"Why is the output not a table with a header?\" Because a single column is a Series — its name appears at the bottom (Name: Name). Demonstrate KeyError by typing df['name'] in lowercase. The dtype line depends on the Pandas version: object (2.x) or str (3.x); both are correct.", "Board work: draw the two bracket pairs in two colours. Mnemonic: \"Inner brackets make a list, outer brackets pick from df.\" The column order in the output follows the order in your list — try [['Computer', 'Name']] to show it.", "Give 30 seconds of silent thinking, 30 seconds of pair discussion, then everyone shows fingers at once (avoids copying). Then click \"Reveal answer\". Correct answer: option 3.", "Celebrate correct answers. For option 2 pickers: they confused single and double brackets. For option 1: they forgot head(2) means exactly 2. Introduce the word \"chaining\".", "", "This is THE key concept of the unit. Read the code from the inside out: the inside df['Computer'] > 85 gives True/False for every row; the outside df[ … ] keeps rows where it is True. Act it out: 10 students stand holding their Computer mark; students above 85 stay standing = the filtered DataFrame.", "Challenge: cover the \"Rows\" column and ask students to count matching rows from the dataset slide — then verify with len(df[condition]). Text comparisons are case-sensitive too: 'f' will match nothing.", "This is a classic SEE question. Cover the answer line first and let students argue. Show that storing the result in a variable (high) makes the code readable and lets us reuse it — e.g. high.to_csv(...) later. Green rows in the table are the ones that will be selected.", "Why brackets? In Python, & is evaluated BEFORE ==  and >, so without brackets Python tries to compute 'M' & df['Computer'] first and crashes. Rule of thumb: every condition gets its own ( ). Real-life AND: \"a boy AND good at computer\". OR: \"from Bhaktapur OR scored 90+ in Math\".", "SEE-style question: \"Write a program to display the records of male students who scored more than 85 in Computer.\" Walk through the \"Why not\" list — this builds verification habits. Variation for practice: female students with Math >= 80 (answer: Bina, Diya, Jyoti).", "Breaking the problem into steps with a variable (result) is clearer than one giant line, and gets full marks. Ask students to predict the output BEFORE running. Note the index 2, 3, 5, 8 comes from the original rows.", "Pairs write the corrected lines in their notebooks. Fastest correct pair earns a point / a sticker. Each bug maps to one of the top SEE mistakes.", "Errors each line would give: A → NameError (students is not defined). B → SyntaxError. C → KeyError. D → ValueError (\"The truth value of a Series is ambiguous\"). Teaching students to READ error names is a life skill.", "", "to_csv is called ON the DataFrame (boys.to_csv), not on pd. Common error: pd.to_csv(...) → AttributeError. After running, open the folder to show the new file. Verification habit: print(pd.read_csv('boys_computer.csv')).", "Demonstrate: save without index=False, then read the file back with read_csv — an \"Unnamed: 0\" column appears. Every time you save and reload, you get one more junk column! False is a Python Boolean: capital F, no quotes. index=false or index='False' are wrong.", "These are not part of the SEE core list but make the project meaningful and are very common in real data work. Check: sum of Computer marks = 91+95+84+88+90+72+96+81+79+93 = 869; mean = 86.9.", "Ask: \"How would you make a Percentage column?\" → df['Percentage'] = df['Total'] / 3. This leads directly into the project. Also point out that the CSV file on disk is unchanged until we save.", "", "Form mixed-ability groups of 3. Roles rotate every mission so everyone codes. The Checker role is important: they must confirm at least one output by hand calculation — this builds the habit of verifying computer output.", "Predictions create curiosity and let students compare intuition vs data — a core data-science habit. Keep the guesses on the board. Answers (for teacher): topper Dipika 93%, best subject Computer (avg 83.83), 6 students ≥ 80%.", "Show the whole journey first so students see the goal. Each mission reuses one skill from Parts 3–6. Suggest 10–12 minutes per mission; faster groups move on to the extension challenges.", "If shape shows fewer rows, the CSV was typed wrongly (check for missing commas or blank lines). This is where the Checker earns their role.", "Hand verification of at least one row is required in the rubric. Discuss: if a subject were out of 50, would /4 still be right? (No — generalise: Total / full marks × 100.)", "Mission 3 mirrors the salary SEE program (single condition). Mission 4 mirrors the Gender & Computer SEE program (two conditions with &). Ask the Reporter to phrase each result as a sentence for the Principal.", "Mission 5 practises OR. Discuss data ethics briefly: results are personal information — share them only with people who need them. Mission 6 combines sort + head + to_csv(index=False), exactly what SEE tests.", "The chart is built from the mean() output (English 76.92, Math 75.67, Science 75.50, Computer 83.83). Charts with matplotlib are a later topic; here the focus is reading the numbers. The Reporter presents 3 insights in 1 minute per group.", "Give this as a printed handout after the missions (not before!). Students compare it with their own version. Point out: fewer than 20 lines of code answered five real questions about 12 students — and would work the same for 1,200.", "Answers: Bronze 1 → Dipika (Eng 91, Math 95) and Sneha (Eng 94). Silver 2 → len(df[(df['Gender']=='M') & (df['Percentage']>=80)]) = 2 (Sujan, Manish). Gold 1 tests that code is general — the key advantage of programming over hand calculation.", "", "Cover the RIGHT column and let students correct each line on mini-whiteboards. These ten mistakes cover nearly every lost mark in Pandas questions.", "Cover the RIGHT column and let students correct each line on mini-whiteboards. These ten mistakes cover nearly every lost mark in Pandas questions.", "Exam technique: always write the full program — import line, read_csv line, then the operation and print. Use meaningful variable names. For \"save\" questions, mention index=False; examiners look for it.", "Print as a handout (File → Print → this slide). Students can self-quiz by covering the right-hand descriptions.", "Answer key: Q1 import pandas as pd. Q2 the first 5 rows. Q3 print(df[['Name', 'Age']]). Q4 & (ampersand). Q5 so the index numbers are not saved as an extra column in the file. Collect the 3-2-1 slips to plan the next lesson.", "Close by returning to the Principal's Challenge: \"Can you now write that one line?\" — have one student write df[df['Computer'] > 85] on the board and explain every character.", "Adjust pacing to your class. Periods 4-5 can be merged into a double lab period. The project rubric follows on the next slide.", "4 criteria × 5 marks = 20 marks. Suitable for internal (practical) assessment under the CDC evaluation framework."], "titles": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]};
+const N = D.n, MAP = 3;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(3,'0');
+let cur = 1, trail = [];
+
+function go(n, opts={}){
+  n = Math.max(1, Math.min(N, n));
+  if(opts.jump && n !== cur){ trail.push(cur); }
+  cur = n;
+  $('img').src = 'slides/' + pad(n) + '.webp';
+  $('img').alt = 'Slide ' + n + (D.titles[n-1] ? ': ' + D.titles[n-1] : '');
+  $('counter').textContent = n + ' / ' + N;
+  $('bar').style.width = (n / N * 100) + '%';
+  $('prev').disabled = $('fPrev').disabled = n === 1;
+  $('next').disabled = $('fNext').disabled = n === N;
+  $('bBack').hidden = trail.length === 0;
+  $('notesText').textContent = D.notes[n-1] || 'No notes for this slide.';
+  const box = $('hots'); box.innerHTML = '';
+  (D.hot[n-1] || []).forEach(h => {
+    const a = document.createElement('button');
+    a.className = 'hot'; a.type = 'button';
+    a.style.cssText = `left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%`;
+    a.setAttribute('aria-label', 'Go to slide ' + h.to);
+    a.title = 'Go to slide ' + h.to;
+    a.addEventListener('click', e => { e.stopPropagation(); go(h.to, {jump:true}); });
+    box.appendChild(a);
+  });
+  [n+1, n-1].forEach(k => { if(k>=1 && k<=N){ const p = new Image(); p.src = 'slides/' + pad(k) + '.webp'; } });
+  history.replaceState(null, '', '#' + n);
+}
+function back(){ if(trail.length){ go(trail.pop()); } }
+function step(d){ trail = []; go(cur + d); }
+
+$('prev').onclick = $('fPrev').onclick = () => step(-1);
+$('next').onclick = $('fNext').onclick = () => step(1);
+$('bBack').onclick = back;
+$('bMap').onclick = () => go(MAP, {jump:true});
+$('bNotes').onclick = () => { $('notes').hidden = !$('notes').hidden; };
+$('prog').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); trail=[]; go(Math.ceil((e.clientX - r.left) / r.width * N)); };
+
+function toggleFs(){
+  const el = document.documentElement;
+  if(!document.fullscreenElement){ (el.requestFullscreen || el.webkitRequestFullscreen || (()=>{})).call(el); }
+  else { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+}
+document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fs', !!document.fullscreenElement));
+$('bFs').onclick = toggleFs;
+
+function openGrid(){
+  const g = $('grid');
+  if(!g.children.length){
+    for(let i=1;i<=N;i++){
+      const b = document.createElement('button'); b.className='thumb'; b.dataset.n = i;
+      b.innerHTML = `<img loading="lazy" src="slides/thumbs/${pad(i)}.webp" alt="Slide ${i}"><em>${i}</em>`;
+      b.onclick = () => { closeGrid(); trail=[]; go(i); };
+      g.appendChild(b);
+    }
+  }
+  [...g.children].forEach(c => c.classList.toggle('cur', +c.dataset.n === cur));
+  $('overlay').hidden = false;
+  const c = g.querySelector('.cur'); if(c) c.scrollIntoView({block:'center'});
+}
+function closeGrid(){ $('overlay').hidden = true; }
+$('bGrid').onclick = openGrid; $('bClose').onclick = closeGrid;
+
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if(!$('overlay').hidden){ if(k === 'Escape' || k === 'g' || k === 'G') closeGrid(); return; }
+  if(k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter'){ if(document.activeElement.tagName==='BUTTON' && (k===' '||k==='Enter')) return; e.preventDefault(); step(1); }
+  else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); step(-1); }
+  else if(k === 'Home'){ trail=[]; go(1); }
+  else if(k === 'End'){ trail=[]; go(N); }
+  else if(k === 'm' || k === 'M'){ go(MAP, {jump:true}); }
+  else if(k === 'b' || k === 'B' || k === 'Backspace'){ back(); }
+  else if(k === 'g' || k === 'G'){ openGrid(); }
+  else if(k === 'n' || k === 'N'){ $('notes').hidden = !$('notes').hidden; }
+  else if(k === 'f' || k === 'F'){ toggleFs(); }
+});
+
+// swipe on touch screens
+let sx = null;
+$('stage').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+$('stage').addEventListener('touchend', e => {
+  if(sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if(Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1)); if(n && n !== cur) go(n); });
+go(parseInt(location.hash.slice(1)) || 1);
+</script>
+</body>
+</html>
