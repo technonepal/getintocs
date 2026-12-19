@@ -1,1 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming in Python: The CSV Module · Class 10 · SEE 2083</title>
+<meta name="description" content="Create · Write · Read · Append: Python file handling, one row at a time">
+<style>
+  :root{
+    --accent:#0f8a9d; --accent2:#e5582d;
+    --bg:#0b1020; --panel:#121936; --line:#243059; --text:#e8ecff; --muted:#9aa6d4;
+    --chrome:112px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header .title{font-weight:700;font-size:15px;flex:1;min-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .title small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .btn{appearance:none;border:1px solid var(--line);background:#0e1430;color:var(--text);padding:7px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);background:#151d42}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn[hidden]{display:none}
+  main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;position:relative}
+  .stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100dvh - var(--chrome))*16/9));background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .stage img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .hot{z-index:4;position:absolute;display:block;border-radius:10px;cursor:pointer;outline:0;background:transparent;border:0;padding:0}
+  .hot:hover,.hot:focus-visible{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:0 0 0 3px var(--accent) inset}
+  .nav{position:absolute;top:0;bottom:0;width:5%;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:#fff;font-size:34px;cursor:pointer;opacity:0;transition:opacity .15s;z-index:3}
+  .nav.prev{left:0}.nav.next{right:0}
+  .nav span{background:rgba(10,16,40,.65);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+  .stage:hover .nav{opacity:.9}
+  .nav:disabled{display:none}
+  footer{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line)}
+  .counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:86px;text-align:center}
+  .progress{flex:1;height:6px;background:#1b2550;border-radius:99px;overflow:hidden;cursor:pointer}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  .hint{color:var(--muted);font-size:12px}
+  @media(max-width:720px){.btn .lbl{display:none} header{gap:6px;padding:6px 8px} header .title{font-size:13px;min-width:0} .hint{display:none} header .title small{display:none} :root{--chrome:110px}}
 
+  /* notes drawer */
+  .notes{position:absolute;left:10px;right:10px;bottom:10px;max-width:900px;margin:auto;background:rgba(13,19,48,.96);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5;z-index:5;max-height:34%;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .notes b{color:var(--accent);font-size:12px;letter-spacing:.08em;display:block;margin-bottom:4px}
+  .notes[hidden]{display:none}
+
+  /* grid overlay */
+  .overlay{position:fixed;inset:0;background:rgba(5,8,22,.94);z-index:20;overflow:auto;padding:18px}
+  .overlay[hidden]{display:none}
+  .overlay h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .thumb{position:relative;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;padding:0;aspect-ratio:16/9}
+  .thumb:hover,.thumb.cur{border-color:var(--accent)}
+  .thumb img{width:100%;height:100%;display:block}
+  .thumb em{position:absolute;left:0;bottom:0;background:rgba(10,16,40,.8);color:#fff;font-style:normal;font-size:11px;padding:2px 7px;border-top-right-radius:6px}
+
+  body.fs header{display:none}
+  body.fs{--chrome:56px}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn" href="../index.html" title="All sections">← Python</a>
+  <div class="title">📄 Programming in Python: The CSV Module<small>Create · Write · Read · Append: Python file handling, one row at a time</small></div>
+  <button class="btn" id="bBack" hidden title="Return to the previous slide you jumped from (B)">↩<span class="lbl"> Back</span></button>
+  <button class="btn" id="bMap" title="Jump to the Lesson Map (M)">🗺<span class="lbl"> Lesson Map</span></button>
+  <button class="btn" id="bGrid" title="All slides (G)">▦<span class="lbl"> Slides</span></button>
+  <button class="btn" id="bNotes" title="Teacher notes (N)">📝<span class="lbl"> Notes</span></button>
+  <button class="btn" id="bFs" title="Full screen (F)">⛶<span class="lbl"> Full screen</span></button>
+  <a class="btn primary" href="CSV_Module_Class10_CDC2083.pdf" download>⬇<span class="lbl"> PDF</span></a>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <img id="img" alt="Slide" draggable="false">
+    <div id="hots"></div>
+    <button class="nav prev" id="prev" aria-label="Previous slide"><span>‹</span></button>
+    <button class="nav next" id="next" aria-label="Next slide"><span>›</span></button>
+  </div>
+  <div class="notes" id="notes" hidden><b>TEACHER NOTES</b><div id="notesText"></div></div>
+</main>
+
+<footer>
+  <button class="btn" id="fPrev">‹ Prev</button>
+  <div class="counter" id="counter">1 / 1</div>
+  <div class="progress" id="prog" title="Click to jump"><i id="bar"></i></div>
+  <div class="hint">← → keys · click links on slides · M map · G all slides · N notes · F full screen</div>
+  <button class="btn" id="fNext">Next ›</button>
+</footer>
+
+<div class="overlay" id="overlay" hidden>
+  <h3><span>All slides: click one to open</span><button class="btn" id="bClose">✕ Close (Esc)</button></h3>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const D = {"n": 56, "hot": [[], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 5.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 4}, {"x": 28.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 6}, {"x": 51.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 9}, {"x": 74.0, "y": 24.89, "w": 21.0, "h": 28.44, "to": 14}, {"x": 5.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 20}, {"x": 28.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 23}, {"x": 51.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 31}, {"x": 74.0, "y": 57.78, "w": 21.0, "h": 28.44, "to": 36}, {"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 76.0, "y": 91.02, "w": 19.0, "h": 6.76, "to": 19}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 76.0, "y": 91.02, "w": 19.0, "h": 6.76, "to": 30}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}], [{"x": 82.0, "y": 92.8, "w": 13.0, "h": 4.98, "to": 3}]], "notes": ["Welcome. Introduce Commy, a CSV file who stores everything neatly with commas. Remind students they already know Python lists and loops — today those skills start working with real files that survive after the program ends. Suggested total time: 5 periods (Teacher Guide at the end).", "Say the six verbs aloud: Explain, Use, Write, Read, Append, Access. Every SEE CSV question is one of these six. Return to this slide at the end for self-assessment.", "Interactive hub. In Slide Show mode, click a tile to jump. Handy in revision periods: go straight to Writing or to the SEE programs. The coral tile holds the project and revision.", "Hook (5 min). Ask who has lost work when a program or device crashed. The point: programs that matter must save their data. In Class 10 we save it in the simplest useful format there is — CSV.", "Link to the DBMS unit: record = row, field = column. The “what gets added daily” question previews append mode, which students often confuse with write mode.", "", "Open the same file in Notepad and in Excel in front of the class — the “aha” moment is that they are the same file. Stress: the .csv extension does not make it special; the commas do.", "Ask: \"Why does the whole world still use such a simple format?\" Answer: because simple means universal. Also mention the limitation — CSV cannot store formulas, formatting or multiple sheets.", "", "Emphasise the four-step pattern — it is the backbone of the whole unit and of the SEE answers. Students who memorise the pattern can rebuild any program under exam pressure.", "Memory trick from the notes: w = Wipe & Write, a = Add at the end. Mode x is rarely asked but shows up in mode lists — it creates a file only if it does not already exist. Also mention \"r+\" exists, but SEE only needs r, w, a.", "Two empty quotes, not a space: newline=''. On Linux/Mac the blank rows may not appear, but the exam (and school computers) run Windows — always include it. It is needed only when WRITING or APPENDING, not when reading.", "Teach the four-step version for the exam, but show with-open so students recognise it in books and online. Forgetting close() can leave the file empty — a classic reason a program \"works\" but the file is blank.", "", "Type this live. Then open student.csv in Notepad AND Excel. Ask students to predict what happens if you run the program again (the file is wiped and rebuilt — same result here, which is why the danger is invisible until real data is lost).", "Read aloud: \"writer, write row, of this list.\" Students who can narrate code rarely mis-type it. Stress that writerow takes ONE list — a very common error is writerow(1, 'Ram', 16) without the brackets.", "Draw the list-of-lists on the board as a box containing four boxes. Common error: writerows(data) where data is a single flat list — then every CHARACTER or item becomes a row. Demonstrate it once; the funny output is memorable.", "Think 30 s, pair 30 s, then everyone shows fingers together. Correct answer: 1. Option 3 tempts students who expect a space after the comma; option 2 tempts those who think the list itself is stored.", "The quoting extension is worth 30 seconds: writerow([1, \"Sharma, Ram\"]) produces 1,\"Sharma, Ram\" so the comma inside the value does not break the columns. This is exactly why we use the csv module instead of writing lines by hand.", "", "This slide prevents the single most painful CSV mistake. Make students say the question out loud before every open(). Real-world link: a school clerk who uses w instead of a wipes the whole attendance register.", "Run it twice on purpose: Gita appears twice. Ask why (the program does exactly what it is told). This leads to the idea of checking before adding — a Gold extension in the project.", "", "Run it and point at the quotes in the output: '16' is text, not a number. That single observation prevents the most common runtime error later (adding strings). The loop variable name row is a choice, not a keyword.", "Board drill: call out a field, students call back the index. Then reverse it. IndexError is the error they will meet most; show it once deliberately so they recognise the message.", "Show both versions running. Alternative ways to skip the header (an if row[0] == \"Roll\": continue, or a counter) work too, but next() is the cleanest and is what the textbook uses.", "This is the concept that separates a working program from a crashing one. Note the curious case: total = total + row[2] with strings would actually 'add' them as text if total started as '' — demonstrate 16 + '15' = error, but '16' + '15' = '1615'.", "These two patterns — a counter and an if inside the loop — answer a large share of CSV exam questions. Variations to practise: count students older than 15; print students whose name starts with S (row[1][0] == \"S\").", "Pairs write the corrected line in their notebooks. Bug D is the sneaky one: the code is valid Python but wrong for the job — it wipes the file instead of appending. Reward the pair that spots that reasoning error.", "Errors each line produces: A → NameError. B → TypeError (writerow takes 2 arguments). C → the reader gives one letter per row, since it reads the STRING character by character; demonstrate it, the output is unforgettable. D → no error at all, just lost data.", "", "Connect to dictionaries from the Python unit: key → value. DictReader turns the header line into the keys. Ask: \"Which version would you rather read six months from now?\"", "Demonstrate the KeyError with a lower-case key. Mention that in very old Python versions DictReader returned an OrderedDict — in Python 3.8+ it is a normal dictionary, which is what students see printed.", "DictWriter is beyond the minimum SEE list but appears in good textbooks and makes the project cleaner. Note: forgetting writeheader() gives a file with data but no column names.", "Print this as a handout. A frequent confusion: csv.writerow() does not exist — writerow belongs to the writer object, not to the module.", "", "Mixed-ability groups of 3, roles rotate. The Checker must open sales.csv in Notepad after every mission — this catches the classic mistakes (blank rows, repeated header, wiped file) immediately.", "Keep the guesses on the board. Answers for you: Momo earns most (Rs 3600), Tea sells the most pieces (75), week total Rs 8550. The gap between \"most pieces\" and \"most money\" is a lovely discussion point.", "Every mission reuses exactly one skill from Parts 4–7, in the same order they were taught. Allow 10 minutes per mission; the Checker opens the CSV file after each one.", "Run it exactly once. If a group runs it twice nothing looks wrong — good moment to remind them that mode w silently rebuilt the file. From Mission 2 on, the file must never be opened with w again.", "Ask what would happen if a group re-ran Mission 1 now (all Friday data lost). Let them test it on a copy — a two-minute experiment that teaches more than a warning.", "Compare the two outputs side by side: Mission 3 shows lists with quotes and the header; Mission 4 shows clean values without the header. Ask which one a canteen in-charge would rather read.", "The Checker verifies at least two amounts by hand. Extension for quick groups: also count how many pieces of each item were sold (a dictionary with get()).", "The distinction between a data file (append only) and a report file (rewrite each time) is a real design decision — worth naming out loud. The Gold challenge uses a dictionary with get(), which the fast groups can attempt.", "Tea sells 75 pieces but earns Rs 1,500; Momo sells 40 pieces and earns Rs 3,600. Great discussion: quantity is not the same as income — this is the kind of insight a CSV file makes possible in seconds.", "Hand this out AFTER the missions, never before. Mission 6 (the report) is on the previous slides and is left for students to add. Warn them: once sales.csv exists, comment out the Mission 1 block or it rewrites the file every run.", "Silver's input() version turns the project into a real tool the canteen could use daily. Gold's validation introduces defensive programming: if the quantity is not a digit, print a message instead of crashing.", "Cover the RIGHT column and let students correct each line on mini-whiteboards. These ten mistakes account for most lost marks in CSV questions.", "Cover the RIGHT column and let students correct each line on mini-whiteboards. These ten mistakes account for most lost marks in CSV questions.", "Exam technique: write the complete program — import, open, writer/reader, the work, close. Marks are given for each part, so never start at the middle. Practise writing all six from memory in 15 minutes.", "Print as an A4 handout. Students self-quiz by covering the right-hand column. Pair it with the memory tricks: writer writes, reader reads, w wipes, a adds.", "Bridge to the Pandas lesson. Reassure students: nothing learned here is wasted — pandas reads the same CSV files, and the ideas of records, fields and headers stay identical.", "Answer key: Q1 mode 'a'. Q2 to stop the extra blank row between records on Windows. Q3 writer.writerow([1, 'Ram', 16]) — it needs one list. Q4 it reads the header row and throws it away so the loop starts at the first real record. Q5 print(row['Address']). Collect the 3-2-1 slips to plan the next lesson.", "Close by returning to the warm-up: \"Where did my data go?\" Ask a student to name the four steps. Next lesson: pandas, which reads the very same file in one line.", "Periods 4 and 5 work well as one double lab period. If the lab time is short, Missions 1–3 can be done as a whole-class live coding session and 4–6 in groups.", "4 criteria × 5 marks = 20 marks, suitable for internal practical assessment under the CDC evaluation framework."], "titles": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]};
+const N = D.n, MAP = 3;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(3,'0');
+let cur = 1, trail = [];
+
+function go(n, opts={}){
+  n = Math.max(1, Math.min(N, n));
+  if(opts.jump && n !== cur){ trail.push(cur); }
+  cur = n;
+  $('img').src = 'slides/' + pad(n) + '.webp';
+  $('img').alt = 'Slide ' + n + (D.titles[n-1] ? ': ' + D.titles[n-1] : '');
+  $('counter').textContent = n + ' / ' + N;
+  $('bar').style.width = (n / N * 100) + '%';
+  $('prev').disabled = $('fPrev').disabled = n === 1;
+  $('next').disabled = $('fNext').disabled = n === N;
+  $('bBack').hidden = trail.length === 0;
+  $('notesText').textContent = D.notes[n-1] || 'No notes for this slide.';
+  const box = $('hots'); box.innerHTML = '';
+  (D.hot[n-1] || []).forEach(h => {
+    const a = document.createElement('button');
+    a.className = 'hot'; a.type = 'button';
+    a.style.cssText = `left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%`;
+    a.setAttribute('aria-label', 'Go to slide ' + h.to);
+    a.title = 'Go to slide ' + h.to;
+    a.addEventListener('click', e => { e.stopPropagation(); go(h.to, {jump:true}); });
+    box.appendChild(a);
+  });
+  [n+1, n-1].forEach(k => { if(k>=1 && k<=N){ const p = new Image(); p.src = 'slides/' + pad(k) + '.webp'; } });
+  history.replaceState(null, '', '#' + n);
+}
+function back(){ if(trail.length){ go(trail.pop()); } }
+function step(d){ trail = []; go(cur + d); }
+
+$('prev').onclick = $('fPrev').onclick = () => step(-1);
+$('next').onclick = $('fNext').onclick = () => step(1);
+$('bBack').onclick = back;
+$('bMap').onclick = () => go(MAP, {jump:true});
+$('bNotes').onclick = () => { $('notes').hidden = !$('notes').hidden; };
+$('prog').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); trail=[]; go(Math.ceil((e.clientX - r.left) / r.width * N)); };
+
+function toggleFs(){
+  const el = document.documentElement;
+  if(!document.fullscreenElement){ (el.requestFullscreen || el.webkitRequestFullscreen || (()=>{})).call(el); }
+  else { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+}
+document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fs', !!document.fullscreenElement));
+$('bFs').onclick = toggleFs;
+
+function openGrid(){
+  const g = $('grid');
+  if(!g.children.length){
+    for(let i=1;i<=N;i++){
+      const b = document.createElement('button'); b.className='thumb'; b.dataset.n = i;
+      b.innerHTML = `<img loading="lazy" src="slides/thumbs/${pad(i)}.webp" alt="Slide ${i}"><em>${i}</em>`;
+      b.onclick = () => { closeGrid(); trail=[]; go(i); };
+      g.appendChild(b);
+    }
+  }
+  [...g.children].forEach(c => c.classList.toggle('cur', +c.dataset.n === cur));
+  $('overlay').hidden = false;
+  const c = g.querySelector('.cur'); if(c) c.scrollIntoView({block:'center'});
+}
+function closeGrid(){ $('overlay').hidden = true; }
+$('bGrid').onclick = openGrid; $('bClose').onclick = closeGrid;
+
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if(!$('overlay').hidden){ if(k === 'Escape' || k === 'g' || k === 'G') closeGrid(); return; }
+  if(k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter'){ if(document.activeElement.tagName==='BUTTON' && (k===' '||k==='Enter')) return; e.preventDefault(); step(1); }
+  else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); step(-1); }
+  else if(k === 'Home'){ trail=[]; go(1); }
+  else if(k === 'End'){ trail=[]; go(N); }
+  else if(k === 'm' || k === 'M'){ go(MAP, {jump:true}); }
+  else if(k === 'b' || k === 'B' || k === 'Backspace'){ back(); }
+  else if(k === 'g' || k === 'G'){ openGrid(); }
+  else if(k === 'n' || k === 'N'){ $('notes').hidden = !$('notes').hidden; }
+  else if(k === 'f' || k === 'F'){ toggleFs(); }
+});
+
+// swipe on touch screens
+let sx = null;
+$('stage').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+$('stage').addEventListener('touchend', e => {
+  if(sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if(Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1)); if(n && n !== cur) go(n); });
+go(parseInt(location.hash.slice(1)) || 1);
+</script>
+</body>
+</html>
